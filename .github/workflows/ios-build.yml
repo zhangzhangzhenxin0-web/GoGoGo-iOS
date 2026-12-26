@@ -1,0 +1,47 @@
+name: Build iOS App
+
+# 没有 Mac 也能出包：把工程推到 GitHub，这里会自动用苹果的云端 Mac 编译出 .ipa
+# 产物在 Actions 页面的 Artifacts 里下载（未签名，装到手机还需用 Sideloadly / AltStore 自签）
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 查看 Xcode 版本
+        run: xcodebuild -version
+
+      - name: 编译（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GoGoGo.xcodeproj \
+            -scheme GoGoGo \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: 打包成 ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/GoGoGo.app Payload/
+          zip -r GoGoGo-unsigned.ipa Payload
+          ls -lh GoGoGo-unsigned.ipa
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoGoGo-unsigned-ipa
+          path: GoGoGo-unsigned.ipa
+          retention-days: 14

@@ -51,7 +51,7 @@ struct ContentView: View {
         ZStack(alignment: .bottom) {
 
             Map(coordinateRegion: $region, interactionModes: [.pan, .zoom])
-                .mapType(mapType)
+                .mapStyle(mapType == .hybrid ? MapStyle.imagery(elevation: .flat) : MapStyle.standard)
                 .ignoresSafeArea()
 
             crosshair
